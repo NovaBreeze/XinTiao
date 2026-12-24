@@ -1,0 +1,143 @@
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <TargetFrameworkProfile></TargetFrameworkProfile>
+    <AssemblyName>XinTiao</AssemblyName>
+    <RootNamespace>XinTiao</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Tray\Red.ico</ApplicationIcon>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <OutputPath>bin\Release\</OutputPath>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Optimize>true</Optimize>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="mscorlib"><Private>false</Private></Reference>
+    <Reference Include="System"><Private>false</Private></Reference>
+    <Reference Include="System.Core"><Private>false</Private></Reference>
+    <Reference Include="Microsoft.CSharp"><Private>false</Private></Reference>
+    <Reference Include="System.Drawing"><Private>false</Private></Reference>
+    <Reference Include="System.Windows.Forms"><Private>false</Private></Reference>
+    <Reference Include="System.Xaml"><Private>false</Private></Reference>
+    <Reference Include="WindowsBase"><Private>false</Private></Reference>
+    <Reference Include="PresentationCore"><Private>false</Private></Reference>
+    <Reference Include="PresentationFramework"><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="App.xaml"><SubType>Designer</SubType></ApplicationDefinition>
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
+    <Page Include="MainWindow.xaml"><SubType>Designer</SubType><Generator>MSBuild:Compile</Generator></Page>
+    <Page Include="Views\Stickers.xaml"><Generator>MSBuild:Compile</Generator></Page>
+    <Page Include="Views\Paper.xaml"><Generator>MSBuild:Compile</Generator></Page>
+    <Page Include="Views\Album.xaml"><Generator>MSBuild:Compile</Generator></Page>
+    <Page Include="Views\PocketMenu.xaml"><Generator>MSBuild:Compile</Generator></Page>
+    <Compile Include="MainWindow.xaml.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Pocket.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Panels.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Album.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Companion.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Interaction.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Pointer.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Absence.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Garden.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="MainWindow.Bond.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="Services\BondProgress.cs" />
+    <Compile Include="Services\BondIdleSchedule.cs" />
+    <Compile Include="Views\BondAct.cs" />
+    <Compile Include="Views\BondEffects.cs" />
+    <Compile Include="Services\InteractionInput.cs" />
+    <Compile Include="Views\InteractionAct.cs" />
+    <Compile Include="Views\InteractionEffects.cs" />
+    <Compile Include="Views\PointerEffects.cs" />
+    <Compile Include="Views\AwayEffects.cs" />
+    <Compile Include="Views\GardenAct.cs" />
+    <Compile Include="Views\ButterflyEffects.cs" />
+    <Compile Include="Views\BlossomEffects.cs" />
+    <Compile Include="Views\ChargeEffects.cs" />
+    <Compile Include="Views\PatMeter.cs" />
+    <Compile Include="Services\CompanionSchedule.cs" />
+    <Compile Include="Views\CompanionAct.cs" />
+    <Compile Include="Views\CompanionEffects.cs" />
+    <Compile Include="Views\DailyArt.cs" />
+    <Compile Include="Services\SalarySession.cs" />
+    <Compile Include="Services\RewardSchedule.cs" />
+    <Compile Include="Services\StartupShortcut.cs" />
+    <Compile Include="Services\GiftBook.cs" />
+    <Compile Include="Views\PetAnimator.cs" />
+    <Compile Include="Views\CampusArt.cs" />
+    <Compile Include="Views\CampusBackpack.cs" />
+    <Compile Include="Views\CampusAct.cs" />
+    <Compile Include="Views\CampusRecess.cs" />
+    <Compile Include="Views\CampusRecessEffects.cs" />
+    <Compile Include="Views\CampusDaily.cs" />
+    <Compile Include="Views\CampusIdle.cs" />
+    <Compile Include="Views\CampusBond.cs" />
+    <Compile Include="Views\CampusBondWeather.cs" />
+    <Compile Include="Views\CampusBondTrain.cs" />
+    <Compile Include="Views\CampusHarvest.cs" />
+    <Compile Include="Views\CampusHarvestScenes.cs" />
+    <Compile Include="Views\CampusHarvestAccents.cs" />
+    <Compile Include="Views\CampusInteraction.cs" />
+    <Compile Include="Views\CampusTouch.cs" />
+    <Compile Include="Views\CampusMusic.cs" />
+    <Compile Include="Views\CampusGarden.cs" />
+    <Compile Include="Views\CampusEffects.cs" />
+    <Compile Include="Views\CampusBracelet.cs" />
+    <Resource Include="Assets\Campus\JK-B.png;Assets\Campus\JK-Idle.png;Assets\Campus\JK-Gestures.png;Assets\Campus\JK-Lids.png" />
+    <Resource Include="Assets\Campus\Uniform\*.png" />
+    <Compile Include="Views\PoseArt.cs" />
+    <Compile Include="Views\ActionDeck.cs" />
+    <Compile Include="Views\IdleAct.cs" />
+    <Compile Include="Views\IdleEffects.cs" />
+    <Compile Include="Views\TapAct.cs" />
+    <Compile Include="Views\TapHair.cs" />
+    <Compile Include="Views\TapEffects.cs" />
+    <Compile Include="Views\PetFigure.cs" />
+    <Compile Include="Views\PetCursors.cs" />
+    <Compile Include="Views\LayeredPose.cs" />
+    <Compile Include="Views\WavingArm.cs" />
+    <Compile Include="Views\PageTurn.cs" />
+    <Compile Include="Views\RewardIcon.cs" />
+    <Compile Include="Views\RewardFood.cs" />
+    <Compile Include="Views\RewardKeepsakes.cs" />
+    <Compile Include="Views\RewardAct.cs" />
+    <Compile Include="Views\RewardMotion.cs" />
+    <Compile Include="Views\GiftMotion.cs" />
+    <Resource Include="Assets\Gifts\*.png" />
+    <Resource Include="Assets\Tray\*.ico" />
+    <Resource Include="Assets\Characters\*.png" />
+    <Resource Include="Assets\Taps\*.png" />
+    <Resource Include="Assets\Idle\*.png" />
+    <Resource Include="Assets\Interaction\*.png" />
+    <Resource Include="Assets\Bond\*.png" />
+    <Resource Include="Assets\Companion\Cels\*.png" />
+    <Content Include="app.manifest" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <!-- Only Tools/Publish.ps1 opts in. Preserve the original WPF pack URIs. -->
+  <Target Name="PackLosslessPng" BeforeTargets="FileClassification" Condition="'$(PackLossless)' == 'true'">
+    <ItemGroup>
+      <_SourcePng Include="@(Resource)" Condition="'%(Resource.Extension)' == '.png'">
+        <Link>%(Resource.Identity)</Link>
+      </_SourcePng>
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)png-list.txt" Lines="@(_SourcePng)" Overwrite="true" />
+    <Exec Command="python &quot;Tools\OptimizePng.py&quot; &quot;$(IntermediateOutputPath)png-list.txt&quot;" />
+    <ItemGroup>
+      <Resource Remove="@(_SourcePng)" />
+      <Resource Include="@(_SourcePng->'$(IntermediateOutputPath)packed\%(Identity)')" />
+    </ItemGroup>
+  </Target>
+</Project>

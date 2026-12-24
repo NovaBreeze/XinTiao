@@ -1,0 +1,925 @@
+<Window x:Class="XinTiao.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pet="clr-namespace:XinTiao"
+        Title="XinTiao" Width="344" Height="388" WindowStyle="None" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False" Topmost="True"
+        AllowsTransparency="True" Background="Transparent" FontFamily="Microsoft YaHei UI"
+        TextOptions.TextFormattingMode="Display" Foreground="#5B3228" FontSize="13"
+        Loaded="Window_Loaded" PreviewKeyDown="Window_KeyDown">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/XinTiao;component/Views/PocketMenu.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <BitmapImage x:Key="RedLook" UriSource="/XinTiao;component/Assets/Characters/Red-Idle.png" DecodePixelHeight="400"/>
+            <BitmapImage x:Key="WhiteLook" UriSource="/XinTiao;component/Assets/Characters/White-Idle.png" DecodePixelHeight="400"/>
+            <ControlTemplate x:Key="CompanionToggle" TargetType="ToggleButton">
+                <Border x:Name="Track" CornerRadius="12" BorderThickness="1" Padding="2" Background="#DCC8B7" BorderBrush="#C6A994">
+                    <Ellipse x:Name="Dot" Fill="White" Width="17" Height="17" HorizontalAlignment="Left"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Track" Property="Background" Value="{StaticResource Berry}"/>
+                        <Setter TargetName="Track" Property="BorderBrush" Value="#BB4135"/>
+                        <Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/>
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Cocoa}"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Cocoa}"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid RenderOptions.BitmapScalingMode="HighQuality">
+        <Border x:Name="Board" Width="322" Height="358" Style="{StaticResource Paper}" Visibility="Collapsed">
+            <Border Style="{StaticResource Edge}" BorderThickness="1">
+                <Grid>
+                    <Grid Margin="14,6,14,14">
+                        <Grid.RowDefinitions><RowDefinition Height="47"/><RowDefinition/></Grid.RowDefinitions>
+                        <DockPanel Margin="1,0,0,3">
+                            <Control x:Name="HeadingIcon" Width="29" Height="29"/>
+                            <TextBlock x:Name="Heading" FontSize="18" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            <Button DockPanel.Dock="Right" Click="Back_Click" ToolTip="收起 (Esc)" AutomationProperties.Name="收起"
+                                    Width="30" Height="30" Padding="0" Background="#FFF0DB">
+                                <Path Data="M0,0L10,10 M10,0L0,10" Stroke="#875139" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Button>
+                            <Button x:Name="CompanionLink" DockPanel.Dock="Right" Visibility="Collapsed" Height="28"
+                                    Click="Companion_Click" Padding="6,0" Margin="0,0,7,0" FontSize="12" Background="#FFEDDB">
+                                <StackPanel Orientation="Horizontal">
+                                    <Control Template="{StaticResource Daisy}" Width="17" Margin="0,0,4,0"/>
+                                    <TextBlock Text="日常陪伴"/>
+                                </StackPanel>
+                            </Button>
+                            <Border/>
+                        </DockPanel>
+                        <Grid x:Name="BondPanel" Grid.Row="1" Visibility="Collapsed">
+                            <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="200"/><RowDefinition/></Grid.RowDefinitions>
+                            <Border Background="#FFF0DB" CornerRadius="12" Padding="10,5,10,7">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock x:Name="BondNext" DockPanel.Dock="Right" FontSize="11" Style="{StaticResource Hint}"/>
+                                        <TextBlock x:Name="BondLevel" Foreground="{StaticResource Accent}" FontWeight="Bold" FontSize="14"/>
+                                    </DockPanel>
+                                    <ProgressBar x:Name="BondMeter" Height="7" AutomationProperties.Name="亲密度">
+                                        <ProgressBar.Template>
+                                            <ControlTemplate TargetType="ProgressBar">
+                                                <Grid x:Name="PART_Track">
+                                                    <Border Background="#F3D1AF" CornerRadius="4"/>
+                                                    <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{StaticResource Berry}" CornerRadius="4"/>
+                                                </Grid>
+                                            </ControlTemplate>
+                                        </ProgressBar.Template>
+                                    </ProgressBar>
+                                </StackPanel>
+                            </Border>
+                            <ItemsControl x:Name="BondRows" Grid.Row="1">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Height="40" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                                            <Grid Margin="2,0,3,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="42"/><ColumnDefinition Width="49"/><ColumnDefinition/><ColumnDefinition Width="69"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Image Source="{Binding Portrait}" Height="37" Visibility="{Binding Available}"/>
+                                                <Rectangle Fill="#BA9682" Width="37" Height="37" Visibility="{Binding Locked}">
+                                                    <Rectangle.OpacityMask><ImageBrush ImageSource="{Binding Portrait}" Stretch="Uniform"/></Rectangle.OpacityMask>
+                                                </Rectangle>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                    <TextBlock Text="{Binding Level}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Need}" Style="{StaticResource Hint}" FontSize="10" HorizontalAlignment="Center"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="7,0,0,0"/>
+                                                <Button x:Name="Play" Grid.Column="3" Visibility="{Binding Available}" Click="BondPlay_Click"
+                                                        Background="#FFE6C8" FontSize="12" Height="28" Padding="0" Foreground="{StaticResource Accent}"
+                                                        AutomationProperties.Name="{Binding Name,StringFormat=播放{0}}" Content="▶  播放"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding Hint}" Visibility="{Binding Locked}" Style="{StaticResource Hint}"
+                                                           HorizontalAlignment="Center" FontSize="11"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel x:Name="BondRules" Grid.Row="1" Visibility="Collapsed" Margin="5,8,5,0">
+                                <TextBlock FontWeight="Bold" Text="今天的心意" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="BondCounts" LineHeight="20" LineStackingStrategy="BlockLineHeight"/>
+                                <Border CornerRadius="9" Background="#FFF0DB" Margin="0,6,0,0" Padding="8,6">
+                                    <TextBlock Style="{StaticResource Hint}" FontSize="11" LineHeight="17" LineStackingStrategy="BlockLineHeight"
+                                               Text="陪伴每满 20 分钟计一次，离开暂停。&#10;点她、摸头、戳脸或长按，每分钟计一次。&#10;追蝶、撒花、摸头充能，每种每天计一次。&#10;三套装扮共用进度，离开不会扣分。"/>
+                                </Border>
+                            </StackPanel>
+                            <DockPanel Grid.Row="2" VerticalAlignment="Center">
+                                <Button x:Name="BondDetails" DockPanel.Dock="Right" Background="#FFEBCE" FontSize="12" Height="28" Padding="10,0"
+                                        Content="如何提升" Click="BondDetails_Click"/>
+                                <TextBlock x:Name="BondToday" Margin="5,0,0,0" Style="{StaticResource Hint}"/>
+                            </DockPanel>
+                        </Grid>
+                        <Grid Grid.Row="1" x:Name="CompanionPanel" Visibility="Collapsed">
+                            <Grid.RowDefinitions><RowDefinition Height="240"/><RowDefinition/></Grid.RowDefinitions>
+                            <ItemsControl x:Name="DailyRows">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Height="40" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="42"/><ColumnDefinition/>
+                                                    <ColumnDefinition Width="45"/><ColumnDefinition Width="48"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Image Source="{Binding Icon}" Width="33" Height="33"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="7,0,0,0">
+                                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                                                    <Grid>
+                                                        <TextBlock x:Name="Time" Style="{StaticResource Hint}" FontSize="11" Text="{Binding Schedule}"/>
+                                                        <Button x:Name="Change" HorizontalAlignment="Left" Height="18" Padding="4,0"
+                                                                Visibility="Collapsed" FontSize="11" Margin="-4,0,0,0"
+                                                                Foreground="{StaticResource Accent}" Click="Interval_Click"
+                                                                ToolTip="点击切换 30、45、60、90、120 分钟">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Schedule}"/>
+                                                                <Path Margin="6,0,0,0" Data="M0,3L3,0L6,3 M0,7L3,10L6,7" StrokeThickness="1.3"
+                                                                      Stroke="{StaticResource Accent}" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </Grid>
+                                                </StackPanel>
+                                                <Button Grid.Column="2" x:Name="Play" Padding="0" Width="29" Height="29" Background="#FFEBCE"
+                                                        AutomationProperties.Name="{Binding Label,StringFormat=试播{0}}" ToolTip="试播动作" Click="DailyPreview_Click">
+                                                    <Path Data="M1,0L10,5.5L1,11Z" Margin="2,0,0,0" Fill="#AB5136" Stroke="#AB5136" StrokeLineJoin="Round"/>
+                                                </Button>
+                                                <ToggleButton Grid.Column="3" x:Name="Switch" Width="39" Height="23" Cursor="Hand"
+                                                              AutomationProperties.Name="{Binding Label}" Click="DailyToggle_Click"
+                                                              IsChecked="{Binding Active,Mode=OneTime}" Template="{StaticResource CompanionToggle}"/>
+                                            </Grid>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Adjustable}" Value="True">
+                                                <Setter TargetName="Time" Property="Visibility" Value="Collapsed"/>
+                                                <Setter TargetName="Change" Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <DockPanel Grid.Row="1" Margin="3,5,2,0">
+                                <Button Click="DailyDone_Click" Style="{StaticResource Primary}" Width="82" Height="33" DockPanel.Dock="Right" Content="完成"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="点时间改间隔，点三角试播"/>
+                            </DockPanel>
+                        </Grid>
+                        <!-- Earnings ticket -->
+                        <Grid x:Name="PayPanel" Grid.Row="1" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="157"/><RowDefinition/><RowDefinition Height="40"/>
+                            </Grid.RowDefinitions>
+                            <Border CornerRadius="17" BorderBrush="#EDBC93" BorderThickness="1">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint=".9,.8">
+                                        <GradientStop Color="#FFEBCC" Offset="0"/><GradientStop Color="#FFDEC8" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Grid>
+                                    <Grid.RowDefinitions><RowDefinition Height="97"/><RowDefinition/></Grid.RowDefinitions>
+                                    <Border Background="{StaticResource Dots}" Opacity=".6" CornerRadius="16,16,0,0"/>
+                                    <StackPanel Margin="15,10,96,4">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="今日收入" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+                                            <Ellipse Fill="{Binding Fill,ElementName=StatusDot}" Width="6" Height="6" Margin="12,1,5,0"/>
+                                            <TextBlock Text="{Binding Text,ElementName=Status}" Style="{StaticResource Hint}"/>
+                                        </StackPanel>
+                                        <Viewbox Height="41" HorizontalAlignment="Left" StretchDirection="DownOnly">
+                                            <TextBlock x:Name="PayToday" FontSize="31" Style="{StaticResource Number}" Foreground="{StaticResource Accent}"/>
+                                        </Viewbox>
+                                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                            <Control Template="{StaticResource Glint}" Height="15" Margin="0,0,5,0"/>
+                                            <TextBlock x:Name="WorkTitle" Style="{StaticResource Hint}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <Image x:Name="PayPortrait" Height="105" Width="91" HorizontalAlignment="Right" Margin="0,-9,8,0"
+                                           VerticalAlignment="Bottom" Effect="{StaticResource CutoutShadow}"/>
+                                    <Border Grid.Row="1" Background="#AFFFFCF3" CornerRadius="0,0,16,16"/>
+                                    <UniformGrid Grid.Row="1" Columns="2" Margin="0,7,0,4">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock Text="累计收入" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
+                                            <Viewbox Height="26" MaxWidth="126" StretchDirection="DownOnly">
+                                                <TextBlock x:Name="PayTotal" Style="{StaticResource Number}"/>
+                                            </Viewbox>
+                                        </StackPanel>
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock Text="每秒收入" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
+                                            <Viewbox Height="26" MaxWidth="126" StretchDirection="DownOnly">
+                                                <TextBlock x:Name="PayRate" Style="{StaticResource Number}"/>
+                                            </Viewbox>
+                                        </StackPanel>
+                                    </UniformGrid>
+                                    <Rectangle Grid.Row="1" Fill="#EFC59E" Width="1" Height="30"/>
+                                    <Line X2="279" StrokeDashArray="3,3" Stroke="#D59372" VerticalAlignment="Bottom"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="4,0">
+                                <DockPanel>
+                                    <Control Template="{StaticResource Parcel}" Width="24" Margin="0,0,6,0"/>
+                                    <TextBlock Text="每日奖励" VerticalAlignment="Center" FontWeight="Bold"/>
+                                    <TextBlock x:Name="MilestoneText" HorizontalAlignment="Right" Style="{StaticResource Hint}"/>
+                                </DockPanel>
+                                <ProgressBar x:Name="Milestone" Maximum="1" Height="10" Margin="0,8,0,2" AutomationProperties.Name="每日奖励进度">
+                                    <ProgressBar.Template>
+                                        <ControlTemplate TargetType="ProgressBar">
+                                            <Grid x:Name="PART_Track">
+                                                <Border Background="#F8DFC8" CornerRadius="5"/>
+                                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{StaticResource Berry}" CornerRadius="5"/>
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </ProgressBar.Template>
+                                </ProgressBar>
+                            </StackPanel>
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <Button Style="{StaticResource Secondary}" Click="Settings_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Control Template="{StaticResource Cog}" Width="18" Margin="0,0,6,0"/><TextBlock Text="计薪设置"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="PayWork" Style="{StaticResource Primary}" Grid.Column="1" Margin="10,0,0,0"
+                                        Click="Work_Click" Content="{Binding Text, ElementName=WorkLabel}"/>
+                            </Grid>
+                        </Grid>
+                        <!-- The selected card contains the actual animated pet, overlaid by PetLayer. -->
+                        <Grid x:Name="Closet" Grid.Row="1" Visibility="Collapsed">
+                            <Grid.RowDefinitions><RowDefinition Height="224"/><RowDefinition/></Grid.RowDefinitions>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/><ColumnDefinition Width="6"/><ColumnDefinition/>
+                                    <ColumnDefinition Width="6"/><ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="RedDress" Click="Dress_Click" Tag="Red" Style="{StaticResource TryOn}" Background="#FFE3D8"
+                                        CommandParameter="{StaticResource RedLook}" AutomationProperties.Name="红格裙">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="16" Height="16" Margin="0,0,6,0" Stroke="#CC5947" Fill="{StaticResource Gingham}"/>
+                                        <TextBlock Text="红格裙"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="WhiteDress" Click="Dress_Click" Tag="White" Style="{StaticResource TryOn}" Grid.Column="2"
+                                        CommandParameter="{StaticResource WhiteLook}" Background="#FFF0D2" AutomationProperties.Name="白蕾丝裙">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Control Template="{StaticResource Daisy}" Width="17" Margin="0,0,5,0"/>
+                                        <TextBlock Text="白蕾丝裙"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="JKDress" Click="Dress_Click" Tag="JK" Style="{StaticResource TryOn}" Grid.Column="4"
+                                        Background="#FFE7DF" AutomationProperties.Name="JK 校园装">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Control Template="{StaticResource CampusUniform}" Width="16" Height="16" Margin="0,0,4,0"/>
+                                        <TextBlock Text="JK校园装"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <Button Grid.Row="1" Style="{StaticResource Primary}" VerticalAlignment="Bottom" Click="Back_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M7,13 C4,10 0,8 0,4 C0,0 4,-1 7,3 C10,-1 14,0 14,4 C14,8 10,10 7,13Z" Fill="#FFF4DE" VerticalAlignment="Center"/>
+                                    <TextBlock Text="穿好啦" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <Border Grid.Row="1" x:Name="Settings" Visibility="Collapsed">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="67"/><RowDefinition Height="6"/>
+                                    <RowDefinition Height="45"/><RowDefinition Height="45"/><RowDefinition Height="45"/>
+                                    <RowDefinition/><RowDefinition Height="39"/>
+                                </Grid.RowDefinitions>
+                                <Border CornerRadius="14" Background="#FFE8CF">
+                                    <Grid>
+                                        <Border CornerRadius="14" Background="{StaticResource Dots}" Opacity=".6"/>
+                                        <Image x:Name="SettingsPortrait" Height="74" HorizontalAlignment="Right" Margin="0,-8,12,0" Effect="{StaticResource CutoutShadow}"/>
+                                        <StackPanel Margin="13,0,72,0" VerticalAlignment="Center">
+                                            <Viewbox Height="18" HorizontalAlignment="Left" StretchDirection="DownOnly">
+                                                <TextBlock x:Name="EstimateTitle" Text="预计收入" Style="{StaticResource Hint}"/>
+                                            </Viewbox>
+                                            <Viewbox Height="28" HorizontalAlignment="Left" StretchDirection="DownOnly">
+                                                <TextBlock x:Name="Estimate" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Accent}"/>
+                                            </Viewbox>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <DockPanel Grid.Row="2">
+                                    <Control Template="{StaticResource Coin}" Width="21" Margin="2,0,8,0"/>
+                                    <TextBlock Text="月薪" Width="75" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox x:Name="SalaryBox" Tag="元" MaxLength="18" AutomationProperties.Name="月薪（元）"/>
+                                </DockPanel>
+                                <DockPanel Grid.Row="3">
+                                    <Control Template="{StaticResource Calendar}" Width="21" Margin="2,0,8,0"/>
+                                    <TextBlock Text="月工作日" Width="75" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox x:Name="WorkdaysBox" Tag="天" AutomationProperties.Name="月工作日（天）"/>
+                                </DockPanel>
+                                <DockPanel Grid.Row="4">
+                                    <Control Template="{StaticResource Clock}" Width="21" Margin="2,0,8,0"/>
+                                    <TextBlock Text="每日工时" Width="75" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox x:Name="HoursBox" Tag="小时" AutomationProperties.Name="每日工时（小时）"/>
+                                </DockPanel>
+                                <TextBlock Grid.Row="5" x:Name="InputError" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                           FontSize="12" Foreground="{StaticResource Accent}" TextWrapping="Wrap"/>
+                                <DockPanel Grid.Row="6">
+                                    <Button Click="Back_Click" Style="{StaticResource Secondary}" Width="82" Margin="0,0,10,0" Content="取消"/>
+                                    <Button x:Name="SaveSettings" Style="{StaticResource Primary}" Content="保存并开始上班" Click="Save_Click" IsDefault="True"/>
+                                </DockPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <!-- A small piece of gingham tape straddles the edge of the page. -->
+                    <Grid Width="83" Height="24" VerticalAlignment="Top" Margin="0,-15,0,0" IsHitTestVisible="False" RenderTransformOrigin=".5,.5">
+                        <Grid.RenderTransform><RotateTransform Angle="-4"/></Grid.RenderTransform>
+                        <Path Fill="{StaticResource Gingham}" Stroke="#E69B7B" StrokeThickness=".7"
+                              Data="M1,4 H76 L73,7 76,10 73,13 76,16 73,19 76,22 H1 L4,19 1,16 4,13 1,10 4,7Z"/>
+                        <Control Template="{StaticResource Daisy}" HorizontalAlignment="Right" Width="24"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Border>
+        <Viewbox x:Name="Journal" Visibility="Collapsed" Stretch="Uniform" MouseWheel="Album_Wheel">
+            <Grid x:Name="AlbumBook" Width="720" Height="604">
+                <Grid.Resources>
+                    <Style x:Key="PageArrow" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                        <Setter Property="Width" Value="36"/><Setter Property="Height" Value="33"/>
+                        <Setter Property="Background" Value="#FFEBD7"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".32"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Resources>
+                <Border Background="#A64A2F" Margin="10,29,10,11" CornerRadius="26" Effect="{StaticResource Shadow}"/>
+                <Border Background="#D4553D" Margin="10,25,10,16" CornerRadius="26"/>
+                <Rectangle Margin="14,29,14,20" RadiusX="22" RadiusY="22" Stroke="#FFD6AD" StrokeDashArray="3,2"/>
+                <Border Background="#EEC5A0" Margin="18,34,18,19" CornerRadius="19"/>
+                <Border Background="#FFF8EF" Margin="18,33,18,22" CornerRadius="19"/>
+                <Border Background="{StaticResource Dots}" Margin="366,33,18,22" CornerRadius="0,19,19,0" Opacity=".85"/>
+                <Rectangle Width="61" Margin="10,33,0,22">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#00A77B5B" Offset="0"/><GradientStop Color="#27966743" Offset=".49"/>
+                            <GradientStop Color="#96B27953" Offset=".5"/><GradientStop Color="#37966743" Offset=".52"/>
+                            <GradientStop Color="#00A77B5B" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <UniformGrid Columns="1" Width="32" Margin="10,78,0,61" IsHitTestVisible="False">
+                    <Control Template="{StaticResource BrassRing}"/><Control Template="{StaticResource BrassRing}"/>
+                    <Control Template="{StaticResource BrassRing}"/><Control Template="{StaticResource BrassRing}"/>
+                    <Control Template="{StaticResource BrassRing}"/>
+                </UniformGrid>
+                <Grid Width="101" Height="34" Margin="0,8,68,0" VerticalAlignment="Top" HorizontalAlignment="Right"
+                      RenderTransformOrigin=".5,.5" IsHitTestVisible="False">
+                    <Grid.RenderTransform><RotateTransform Angle="5"/></Grid.RenderTransform>
+                    <Path Fill="{StaticResource Gingham}" Opacity=".83" Data="M0,6 H89 L85,10 89,14 85,18 89,22 85,26 89,30 H0 L4,26 0,22 4,18 0,14 4,10Z"/>
+                    <Control Template="{StaticResource Daisy}" Width="34" HorizontalAlignment="Right" Effect="{StaticResource CutoutShadow}"/>
+                </Grid>
+
+                <!-- Left leaf. Keep all six positions stable, including the last partial page. -->
+                <Grid Margin="32,44,374,29">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="52"/><RowDefinition Height="52"/><RowDefinition Height="1"/>
+                        <RowDefinition/><RowDefinition Height="1"/><RowDefinition Height="50"/><RowDefinition Height="60"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="6,0">
+                        <Control Template="{StaticResource Book}" Width="34" Height="34"/>
+                        <TextBlock x:Name="AlbumHeading" Text="收藏图鉴" FontSize="23" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0"/>
+                    </StackPanel>
+                    <TextBlock x:Name="CollectionSize" Style="{StaticResource Hint}" FontSize="13" FontWeight="SemiBold"
+                               Margin="151,3,6,0" HorizontalAlignment="Right"/>
+                    <UniformGrid Grid.Row="1" Columns="4" Margin="0,8,0,11">
+                        <RadioButton x:Name="AllItems" Content="全部" Tag="" Style="{StaticResource Filter}" FontSize="14" Checked="Filter_Checked"/>
+                        <RadioButton x:Name="DailyItems" Content="日常" Tag="d" Style="{StaticResource Filter}" FontSize="14" Checked="Filter_Checked"/>
+                        <RadioButton x:Name="SurpriseItems" Content="惊喜" Tag="s" Style="{StaticResource Filter}" FontSize="14" Checked="Filter_Checked"/>
+                        <RadioButton x:Name="CareerItems" Content="累计" Tag="c" Style="{StaticResource Filter}" FontSize="14" Checked="Filter_Checked"/>
+                    </UniformGrid>
+                    <Line Grid.Row="2" Style="{StaticResource Perforation}"/>
+                    <UniformGrid Grid.Row="3" x:Name="Stamps" Rows="2" Columns="3" Margin="-1,3"/>
+                    <Line Grid.Row="4" Style="{StaticResource Perforation}"/>
+                    <Grid Grid.Row="5" Margin="5,0">
+                        <Button x:Name="PreviousPage" HorizontalAlignment="Left" Style="{StaticResource PageArrow}"
+                                Click="Page_Click" Tag="-1" ToolTip="上一页 (Page Up)" AutomationProperties.Name="上一页">
+                            <Path Stroke="#965136" StrokeThickness="2" Data="M6,0 L0,6 6,12"/>
+                        </Button>
+                        <TextBlock x:Name="PageNumber" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="14"/>
+                        <Button x:Name="NextPage" HorizontalAlignment="Right" Style="{StaticResource PageArrow}"
+                                Click="Page_Click" Tag="1" ToolTip="下一页 (Page Down)" AutomationProperties.Name="下一页">
+                            <Path Stroke="#965136" StrokeThickness="2" Data="M0,0 L6,6 0,12"/>
+                        </Button>
+                    </Grid>
+                    <Border Grid.Row="6" Margin="3,3,3,5" CornerRadius="13" Background="#FFF0DF">
+                        <DockPanel Margin="10,0,5,0">
+                            <Button x:Name="JournalSettings" DockPanel.Dock="Right" Click="Settings_Click" ToolTip="计薪设置"
+                                    Width="31" Height="31" Padding="5,0" AutomationProperties.Name="计薪设置">
+                                <Control Template="{StaticResource Cog}" Width="20"/>
+                            </Button>
+                            <Button x:Name="LegacyToggle" DockPanel.Dock="Right" Click="Legacy_Click" Height="30" FontSize="12"
+                                    Style="{StaticResource Secondary}" Margin="6,0,2,0" Padding="8,0"/>
+                            <Viewbox HorizontalAlignment="Left" StretchDirection="DownOnly">
+                                <TextBlock x:Name="JournalSummary" FontSize="12" LineHeight="20" Foreground="#783F2F"/>
+                            </Viewbox>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Right leaf. The replay has its own clock, confined to the illustration area. -->
+                <Grid Margin="390,45,41,37">
+                    <Button x:Name="AlbumClose" Width="29" Height="29" HorizontalAlignment="Right" Background="#FFECD9" Padding="0"
+                            VerticalAlignment="Top" Margin="0,6,0,0" Panel.ZIndex="1"
+                            Click="Back_Click" ToolTip="收起 (Esc)" AutomationProperties.Name="收起收藏簿">
+                        <Path Data="M0,0L9,9 M9,0L0,9" Stroke="#945336" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Button>
+                    <Grid x:Name="AlbumDetails">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="40"/><RowDefinition Height="254"/><RowDefinition Height="67"/>
+                            <RowDefinition Height="94"/><RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <TextBlock x:Name="CardNumber" FontFamily="Georgia" FontSize="17" FontStyle="Italic" FontWeight="Bold"
+                                   VerticalAlignment="Center" Foreground="#98502E"/>
+                        <Border x:Name="AlbumCount" HorizontalAlignment="Right" Margin="0,0,37,0" Background="#FFFFFC" CornerRadius="16"
+                                Padding="12,0" Height="29" BorderThickness="1" BorderBrush="#EDC4A4">
+                            <Viewbox StretchDirection="DownOnly">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path x:Name="CountHeart" Fill="#F47156" Data="{StaticResource AlbumHeart}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock x:Name="CollectedCount" FontSize="12" Foreground="#85442D" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Viewbox>
+                        </Border>
+                        <Control Grid.Row="1" Template="{StaticResource AlbumHalo}"/>
+                        <ContentPresenter Grid.Row="1" Width="198" Height="198" x:Name="LargeArt" ContentTemplate="{StaticResource AlbumArt}"/>
+                        <pet:PetFigure Grid.Row="1" x:Name="AlbumSprite" Height="226" Width="280" Visibility="Collapsed" IsHitTestVisible="False"/>
+                        <StackPanel Grid.Row="2" HorizontalAlignment="Center">
+                            <TextBlock x:Name="CardTitle" FontSize="25" FontWeight="Bold" TextAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
+                                <Rectangle Width="24" Height="1" Fill="#F2AC86"/>
+                                <TextBlock x:Name="CardSeries" Margin="9,0" Foreground="#985035" FontSize="14"/>
+                                <Rectangle Width="24" Height="1" Fill="#F2AC86"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Grid Grid.Row="3" Height="72">
+                            <Grid Width="63" Height="68" HorizontalAlignment="Left" ClipToBounds="True">
+                                <Grid.OpacityMask>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="Black" Offset=".85"/><GradientStop Color="Transparent" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Grid.OpacityMask>
+                                <Image x:Name="BookPortrait" VerticalAlignment="Top">
+                                    <Image.Style>
+                                        <Style TargetType="Image">
+                                            <Setter Property="Width" Value="82"/>
+                                            <Setter Property="Height" Value="109"/>
+                                            <Setter Property="Margin" Value="-10,-2,-9,-39"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="Tag" Value="JK">
+                                                    <Setter Property="Width" Value="63"/>
+                                                    <Setter Property="Height" Value="62"/>
+                                                    <Setter Property="Margin" Value="0"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Image.Style>
+                                </Image>
+                            </Grid>
+                            <Border Margin="67,1,0,1" CornerRadius="17,17,17,3" BorderBrush="#EFC29C" BorderThickness="1"
+                                    Background="#FFFEFA" Padding="11,4">
+                                <TextBlock x:Name="CardWords" VerticalAlignment="Center" TextWrapping="Wrap" LineHeight="20"
+                                           LineStackingStrategy="BlockLineHeight" FontSize="13" Foreground="#703723"/>
+                            </Border>
+                        </Grid>
+                        <Button x:Name="AlbumReplay" Grid.Row="4" Style="{StaticResource AlbumPlay}" Width="246" Height="48" Click="Replay_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path x:Name="PlayMark" Fill="White" Data="M0,0 L13,7.5 0,15Z" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="ReplayLabel" Text="回放动画"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <StackPanel x:Name="EmptyJournal" VerticalAlignment="Center" Visibility="Collapsed">
+                        <Control Template="{StaticResource Parcel}" Height="67" Margin="0,0,0,16"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="这一类还没有旧藏" HorizontalAlignment="Center" FontSize="15"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Viewbox>
+        <Grid x:Name="PetLayer" MouseEnter="Pet_Enter" MouseLeave="Pet_Leave" ContextMenuOpening="PetMenu_Opening">
+            <Grid.ContextMenu>
+                <ContextMenu Style="{StaticResource PocketMenu}" Opened="Pocket_Opened" Closed="Pocket_Closed"
+                             PreviewKeyDown="Pocket_KeyDown" PreviewMouseDown="Pocket_Down" AutomationProperties.Name="XinTiao 快捷菜单">
+                    <ContextMenu.Tag>
+                        <Grid x:Name="PocketSide" HorizontalAlignment="Right" VerticalAlignment="Top" Width="308" Margin="10,15,10,13" Visibility="Collapsed"
+                              Background="Transparent" TextElement.FontFamily="Microsoft YaHei UI" TextElement.FontSize="13" KeyboardNavigation.TabNavigation="Cycle">
+                            <Grid.RenderTransform><TranslateTransform x:Name="SideShift"/></Grid.RenderTransform>
+                            <Control Template="{StaticResource PocketCover}"/>
+                            <Path x:Name="Pivot" Data="M12 0L1 10 12 20" Margin="-9,0" Stroke="#D4553D" StrokeThickness="4"
+                                  StrokeLineJoin="Round" Fill="#FFF8EF" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                            <Grid Width="59" Height="22" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-10,17,0"
+                                  RenderTransformOrigin=".5,.5" IsHitTestVisible="False">
+                                <Grid.RenderTransform><RotateTransform Angle="6"/></Grid.RenderTransform>
+                                <Path Fill="{StaticResource Gingham}" Opacity=".92" Data="M0 4H51L48 7 51 10 48 13 51 16 48 19H0L3 16 0 13 3 10 0 7Z"/>
+                                <Control Template="{StaticResource Daisy}" Width="22" HorizontalAlignment="Right" Effect="{StaticResource CutoutShadow}"/>
+                            </Grid>
+                            <DockPanel Margin="18,12,18,16">
+                                <DockPanel DockPanel.Dock="Top" Height="39" Margin="2,0">
+                                    <Button x:Name="SideClose" DockPanel.Dock="Right" Click="SideClose_Click" ToolTip="收起侧页"
+                                            AutomationProperties.Name="收起侧页" Style="{StaticResource PocketSmall}">
+                                        <Path Data="M0,0L10,10 M10,0L0,10" Stroke="#875139" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    </Button>
+                                    <Image x:Name="SidePayPortrait" DockPanel.Dock="Right" Height="39" Margin="0,0,8,0" Visibility="Collapsed"/>
+                                    <Button x:Name="SideBack" Click="SideBack_Click" ToolTip="返回上一级 (Esc)" Style="{StaticResource PocketSmall}" Margin="0,0,8,0">
+                                        <Path Data="M7,0L1,6 7,12" Stroke="#875139" StrokeThickness="2" StrokeLineJoin="Round"/>
+                                    </Button>
+                                    <Control x:Name="SideIcon" Width="25" Height="25" Margin="0,0,8,0"/>
+                                    <TextBlock x:Name="SideTitle" VerticalAlignment="Center" FontSize="17" FontWeight="Bold"/>
+                                </DockPanel>
+                                <Separator DockPanel.Dock="Top" Style="{StaticResource PocketRule}"/>
+                                <ScrollViewer x:Name="SideScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <ScrollViewer.Resources>
+                                        <Style TargetType="ScrollBar">
+                                            <Setter Property="Width" Value="10"/>
+                                            <Setter Property="Template" Value="{StaticResource PocketScroll}"/>
+                                        </Style>
+                                    </ScrollViewer.Resources>
+                                    <Grid x:Name="SidePages">
+                                        <ItemsControl x:Name="InteractionRows" Visibility="Collapsed">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel>
+                                                        <Separator x:Name="Group" Style="{StaticResource PocketRule}" Visibility="Collapsed"/>
+                                                        <Grid Height="49">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="44"/><ColumnDefinition/><ColumnDefinition Width="35"/><ColumnDefinition Width="43"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Image Source="{Binding Portrait}" Width="40" Height="44"/>
+                                                            <StackPanel x:Name="CaptionStack" Grid.Column="1" Margin="3,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="SemiBold"/>
+                                                                <TextBlock x:Name="RowHint" Text="{Binding Hint}" FontSize="11" Foreground="#955C44" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                                            </StackPanel>
+                                                            <Button x:Name="Interval" Grid.Column="1" Content="{Binding Interval}" HorizontalAlignment="Left" Style="{StaticResource Secondary}"
+                                                                    Padding="6,0" Height="20" Margin="3,22,0,0" Click="PocketInterval_Click"
+                                                                    Visibility="Collapsed" FontSize="11" Background="#FFE7CE" Foreground="#A0462F" ToolTip="{Binding Tip}"/>
+                                                            <Button x:Name="Play" Grid.Column="2" Style="{StaticResource PocketPlay}" Click="InteractionPreview_Click"
+                                                                    AutomationProperties.Name="{Binding Label,StringFormat=试播{0}}"/>
+                                                            <ToggleButton x:Name="Switch" Grid.Column="3" Width="39" Height="23" Cursor="Hand"
+                                                                          Template="{StaticResource CompanionToggle}" IsChecked="{Binding Active,Mode=OneTime}"
+                                                                          AutomationProperties.Name="{Binding Label}" Click="InteractionToggle_Click"/>
+                                                        </Grid>
+                                                    </StackPanel>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding Separate}" Value="True"><Setter TargetName="Group" Property="Visibility" Value="Visible"/></DataTrigger>
+                                                        <DataTrigger Binding="{Binding Adjustable}" Value="True"><Setter TargetName="Interval" Property="Visibility" Value="Visible"/><Setter TargetName="RowHint" Property="Visibility" Value="Collapsed"/><Setter TargetName="CaptionStack" Property="Margin" Value="3,0,0,22"/></DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <UniformGrid Columns="3" x:Name="SideCloset" Visibility="Collapsed">
+                                            <Button x:Name="PocketRed" CommandParameter="Red" Tag="{StaticResource RedLook}" Content="红格裙" Style="{StaticResource PocketLook}" Click="PocketDress_Click"/>
+                                            <Button x:Name="PocketWhite" CommandParameter="White" Tag="{StaticResource WhiteLook}" Content="白蕾丝裙" Style="{StaticResource PocketLook}" Click="PocketDress_Click"/>
+                                            <Button x:Name="PocketJK" CommandParameter="JK" Content="JK校园装" Style="{StaticResource PocketLook}" Click="PocketDress_Click"/>
+                                        </UniformGrid>
+                                        <StackPanel x:Name="SidePay" Visibility="Collapsed">
+                                            <Border Style="{StaticResource PocketValue}">
+                                                <DockPanel Height="26">
+                                                    <Control Template="{StaticResource Calendar}" Width="22"/>
+                                                    <TextBlock Text="今日收入" Margin="8,0,5,0" VerticalAlignment="Center"/>
+                                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right">
+                                                        <TextBlock x:Name="SideToday" Style="{StaticResource PocketNumber}"/>
+                                                    </Viewbox>
+                                                </DockPanel>
+                                            </Border>
+                                            <Border Style="{StaticResource PocketValue}">
+                                                <DockPanel Height="26">
+                                                    <Control Template="{StaticResource Coin}" Width="22"/>
+                                                    <TextBlock Text="累计收入" Margin="8,0,5,0" VerticalAlignment="Center"/>
+                                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right">
+                                                        <TextBlock x:Name="SideTotal" Style="{StaticResource PocketNumber}"/>
+                                                    </Viewbox>
+                                                </DockPanel>
+                                            </Border>
+                                            <Border Style="{StaticResource PocketValue}">
+                                                <DockPanel Height="26">
+                                                    <Control Template="{StaticResource Clock}" Width="22"/>
+                                                    <TextBlock Text="当前时薪" Margin="8,0,5,0" VerticalAlignment="Center"/>
+                                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right">
+                                                        <TextBlock x:Name="SideRate" Style="{StaticResource PocketNumber}"/>
+                                                    </Viewbox>
+                                                </DockPanel>
+                                            </Border>
+                                            <UniformGrid Columns="2" Margin="0,10,0,1">
+                                                <Button x:Name="PocketSettings" Style="{StaticResource Secondary}" Click="SideSettings_Click" Margin="0,0,4,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Control Template="{StaticResource Cog}" Width="20" Margin="0,0,6,0"/>
+                                                        <TextBlock Text="计薪设置  ›"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button x:Name="SideWork" Style="{StaticResource Primary}" Click="SideWork_Click" Margin="4,0,0,0"/>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                        <StackPanel x:Name="SideSettings" Visibility="Collapsed">
+                                            <Border Style="{StaticResource PocketValue}">
+                                                <DockPanel>
+                                                    <Control Template="{StaticResource Coin}" Width="22"/>
+                                                    <TextBlock Text="预计收入" Margin="7,0,6,0" VerticalAlignment="Center"/>
+                                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right" Height="24">
+                                                        <TextBlock x:Name="SideEstimate" Style="{StaticResource PocketNumber}"/>
+                                                    </Viewbox>
+                                                </DockPanel>
+                                            </Border>
+                                            <DockPanel Margin="5,5,0,3">
+                                                <TextBlock Text="月薪" Width="69" VerticalAlignment="Center"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="元" Width="35" Margin="7,0,0,0" VerticalAlignment="Center" Style="{StaticResource Hint}"/>
+                                                <TextBox Style="{StaticResource {x:Type TextBox}}" x:Name="SideSalary" AutomationProperties.Name="月薪" TextChanged="SideEstimate_Changed" ContextMenu="{x:Null}"/>
+                                            </DockPanel>
+                                            <DockPanel Margin="5,5,0,3">
+                                                <TextBlock Text="月工作日" Width="69" VerticalAlignment="Center"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="天" Width="35" Margin="7,0,0,0" VerticalAlignment="Center" Style="{StaticResource Hint}"/>
+                                                <TextBox Style="{StaticResource {x:Type TextBox}}" x:Name="SideDays" AutomationProperties.Name="月工作日" TextChanged="SideEstimate_Changed" ContextMenu="{x:Null}"/>
+                                            </DockPanel>
+                                            <DockPanel Margin="5,5,0,3">
+                                                <TextBlock Text="每日工时" Width="69" VerticalAlignment="Center"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="小时" Width="35" Margin="7,0,0,0" VerticalAlignment="Center" Style="{StaticResource Hint}"/>
+                                                <TextBox Style="{StaticResource {x:Type TextBox}}" x:Name="SideHours" AutomationProperties.Name="每日工时" TextChanged="SideEstimate_Changed" ContextMenu="{x:Null}"/>
+                                            </DockPanel>
+                                            <TextBlock x:Name="SideError" Foreground="{StaticResource Accent}" Margin="3,2,3,0" TextWrapping="Wrap" FontSize="12"/>
+                                            <UniformGrid Columns="2" Margin="0,8,0,0">
+                                                <Button Style="{StaticResource Secondary}" Content="取消" Click="SideCancel_Click" Margin="0,0,4,0"/>
+                                                <Button x:Name="SideSave" Style="{StaticResource Primary}" Click="SideSave_Click" Margin="4,0,0,0"/>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                        <StackPanel x:Name="SideBooks" Visibility="Collapsed">
+                                            <Button x:Name="HarvestLink" Click="BookChoice_Click" Style="{StaticResource PocketLink}">
+                                                <DockPanel Width="234">
+                                                    <Control Template="{StaticResource Parcel}" Width="31" Margin="0,0,13,0"/>
+                                                    <Path Data="M0 0L6 6 0 12" DockPanel.Dock="Right" Stroke="#AD6141" StrokeThickness="2" VerticalAlignment="Center"/>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="收获手帐"/>
+                                                        <TextBlock x:Name="HarvestLinkSummary" Style="{StaticResource Hint}" Margin="0,3,0,0" FontWeight="Normal"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                            <Separator Style="{StaticResource PocketRule}"/>
+                                            <Button x:Name="HeartLink" Click="BookChoice_Click" Style="{StaticResource PocketLink}">
+                                                <DockPanel Width="234">
+                                                    <Control Template="{StaticResource Book}" Width="31" Margin="0,0,13,0"/>
+                                                    <Path Data="M0 0L6 6 0 12" DockPanel.Dock="Right" Stroke="#AD6141" StrokeThickness="2" VerticalAlignment="Center"/>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="心意手帐"/>
+                                                        <TextBlock x:Name="HeartLinkSummary" Style="{StaticResource Hint}" Margin="0,3,0,0" FontWeight="Normal"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                        </StackPanel>
+                                        <StackPanel x:Name="SideReset" Visibility="Collapsed">
+                                            <Button x:Name="ResetToday" Click="ResetChoice_Click" Style="{StaticResource PocketLink}">
+                                                <DockPanel Width="234">
+                                                    <Control Template="{StaticResource Calendar}" Width="31" Margin="0,0,13,0"/>
+                                                    <Path Data="M0 0L6 6 0 12" DockPanel.Dock="Right" Stroke="#AD6141" StrokeThickness="2" VerticalAlignment="Center"/>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="今日收入与手帐…"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                            <Separator Style="{StaticResource PocketRule}"/>
+                                            <Button x:Name="ResetTotal" Click="ResetChoice_Click" Style="{StaticResource PocketLink}">
+                                                <DockPanel Width="234">
+                                                    <Control Template="{StaticResource Coin}" Width="31" Margin="0,0,13,0"/>
+                                                    <Path Data="M0 0L6 6 0 12" DockPanel.Dock="Right" Stroke="#AD6141" StrokeThickness="2" VerticalAlignment="Center"/>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="全部收入与手帐…"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                        </StackPanel>
+                                        <StackPanel x:Name="SideConfirm" Visibility="Collapsed">
+                                            <Border Style="{StaticResource PocketValue}">
+                                                <StackPanel>
+                                                    <TextBlock x:Name="ResetDetail" FontWeight="SemiBold" Margin="0,3"/>
+                                                    <TextBlock Text="所有收获手帐记录也会清空，无法撤销。" FontSize="12" Foreground="{StaticResource Accent}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <UniformGrid Columns="2" Margin="0,9,0,0">
+                                                <Button x:Name="ResetCancel" Content="取消" Click="SideBack_Click" Style="{StaticResource Secondary}" Margin="0,0,4,0"/>
+                                                <Button x:Name="ResetConfirm" Content="确认清零" Click="ResetConfirm_Click" Style="{StaticResource Primary}" Margin="4,0,0,0"/>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                        <StackPanel x:Name="SideHarvest" Visibility="Collapsed">
+                                            <Border Style="{StaticResource PocketValue}">
+                                                <DockPanel>
+                                                    <Control Template="{StaticResource Parcel}" Width="23"/>
+                                                    <TextBlock Text="收获图鉴" VerticalAlignment="Center" Margin="7,0"/>
+                                                    <TextBlock x:Name="SideCount" Style="{StaticResource PocketNumber}"/>
+                                                </DockPanel>
+                                            </Border>
+                                            <TextBlock x:Name="NoGifts" Text="等待第一件小礼物。" TextAlignment="Center" Style="{StaticResource Hint}" Margin="0,17"/>
+                                            <ItemsControl x:Name="SideStamps">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button Style="{StaticResource {x:Type Button}}" Height="97" Padding="0" Click="SideStamp_Click" ToolTip="{Binding Title}" Background="#FFEFDC" Margin="2,4">
+                                                            <StackPanel>
+                                                                <Image Source="{Binding Picture}" Width="64" Height="65" Margin="0,0,0,4"/>
+                                                                <Viewbox StretchDirection="DownOnly" Width="77" Height="16">
+                                                                    <TextBlock Text="{Binding Title}" FontSize="12"/>
+                                                                </Viewbox>
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <DockPanel Margin="0,8,0,0">
+                                                <Button x:Name="FullBook" Content="完整图鉴  ›" DockPanel.Dock="Right" Style="{StaticResource Secondary}" Click="FullBook_Click"/>
+                                                <StackPanel x:Name="SheetControls" Orientation="Horizontal">
+                                                    <Button x:Name="PrevSheet" Style="{StaticResource PocketSmall}" Content="‹" Click="SideTurn_Click"/>
+                                                    <TextBlock x:Name="SheetIndex" Margin="10,0" VerticalAlignment="Center"/>
+                                                    <Button x:Name="NextSheet" Style="{StaticResource PocketSmall}" Content="›" Click="SideTurn_Click"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </StackPanel>
+                                        <StackPanel x:Name="SideGift" Visibility="Collapsed">
+                                            <Image x:Name="StampArt" Width="165" Height="164"/>
+                                            <Border Style="{StaticResource PocketValue}">
+                                                <DockPanel>
+                                                    <Control Template="{StaticResource Parcel}" Width="23"/>
+                                                    <TextBlock Text="收获次数" VerticalAlignment="Center" Margin="7,0"/>
+                                                    <TextBlock x:Name="StampCount" Style="{StaticResource PocketNumber}"/>
+                                                </DockPanel>
+                                            </Border>
+                                            <TextBlock x:Name="StampLine" TextWrapping="Wrap" TextAlignment="Center" Margin="4,7,4,11"/>
+                                            <UniformGrid Columns="2">
+                                                <Button Style="{StaticResource Secondary}" Content="返回手帐" Click="SideBack_Click" Margin="0,0,4,0"/>
+                                                <Button x:Name="StampPlay" Style="{StaticResource Primary}" Content="回放" Click="StampPlay_Click" Margin="4,0,0,0"/>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                        <StackPanel x:Name="SideHeart" Visibility="Collapsed">
+                                            <Border Style="{StaticResource PocketValue}">
+                                                <StackPanel>
+                                                    <DockPanel>
+                                                        <Control Template="{StaticResource Book}" Width="23"/>
+                                                        <TextBlock Text="共享亲密度" Margin="7,0" VerticalAlignment="Center"/>
+                                                        <TextBlock x:Name="HeartProgress" Style="{StaticResource PocketNumber}"/>
+                                                    </DockPanel>
+                                                    <ProgressBar x:Name="HeartMeter" Height="5" Foreground="#DF6447" Background="#FFD8AE" BorderThickness="0" Margin="0,6,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <ItemsControl x:Name="HeartScenes">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Height="51" Margin="3,0,4,0">
+                                                            <Grid Width="43" Height="46" Margin="0,0,9,0">
+                                                                <Image Source="{Binding Portrait}" Visibility="{Binding Available}"/>
+                                                                <Rectangle Fill="#CEAA91" Visibility="{Binding Locked}">
+                                                                    <Rectangle.OpacityMask><ImageBrush ImageSource="{Binding Portrait}" Stretch="Uniform"/></Rectangle.OpacityMask>
+                                                                </Rectangle>
+                                                            </Grid>
+                                                            <Button DockPanel.Dock="Right" Style="{StaticResource PocketPlay}" Click="HeartPlay_Click"
+                                                                    AutomationProperties.Name="{Binding Name}" Visibility="{Binding Available}"/>
+                                                            <TextBlock Text="{Binding Hint}" Visibility="{Binding Locked}" DockPanel.Dock="Right"
+                                                                       Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14"/>
+                                                                <TextBlock Style="{StaticResource Hint}"><Run Text="{Binding Level,Mode=OneWay}"/> · <Run Text="{Binding Need,Mode=OneWay}"/></TextBlock>
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Button x:Name="HeartRules" Style="{StaticResource Secondary}" Content="如何提升  ›" Click="HeartRules_Click" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="SideRules" Visibility="Collapsed">
+                                            <Border Style="{StaticResource PocketValue}">
+                                                <DockPanel>
+                                                    <Control Template="{StaticResource Daisy}" Width="22"/>
+                                                    <TextBlock Text="今日心意" Margin="7,0" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="HeartToday" Style="{StaticResource PocketNumber}"/>
+                                                </DockPanel>
+                                            </Border>
+                                            <TextBlock x:Name="HeartStats" Margin="5,6" TextWrapping="Wrap" LineHeight="22"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Grid>
+                    </ContextMenu.Tag>
+                    <MenuItem x:Name="RevealMenu" Header="显示桌宠" Icon="{StaticResource PocketHome}" Visibility="Collapsed" Click="Reveal_Click"/>
+                    <MenuItem x:Name="WaveMenu" Header="挥挥手" Icon="{StaticResource PocketWave}" StaysOpenOnClick="True" Click="Wave_Click"/>
+                    <MenuItem x:Name="OutfitAction" Header="送一束花" Icon="{StaticResource PocketBouquet}" StaysOpenOnClick="True" Click="OutfitAction_Click"/>
+                    <Separator Style="{StaticResource PocketRule}"/>
+                    <MenuItem x:Name="PayMenu" Header="计薪面板" Icon="{StaticResource Coin}" Tag="Side" StaysOpenOnClick="True" Click="PanelMenu_Click"/>
+                    <MenuItem x:Name="ClosetMenu" Header="衣橱" Icon="{StaticResource Hanger}" Tag="Side" StaysOpenOnClick="True" Click="PanelMenu_Click"/>
+                    <MenuItem x:Name="JournalMenu" Header="手帐" Icon="{StaticResource Book}" Tag="Side" StaysOpenOnClick="True" Click="PanelMenu_Click"/>
+                    <MenuItem x:Name="DailyMenu" Header="日常陪伴" Icon="{StaticResource Daisy}" Tag="Side" StaysOpenOnClick="True" Click="PanelMenu_Click"/>
+                    <MenuItem x:Name="InteractionMenu" Header="互动" Icon="{StaticResource PocketKeyboard}" Tag="Side" StaysOpenOnClick="True" Click="PanelMenu_Click"/>
+                    <Separator Style="{StaticResource PocketRule}"/>
+                    <MenuItem x:Name="PinMenu" Header="桌面置顶" Icon="{StaticResource PocketPin}" IsCheckable="True" IsChecked="True" StaysOpenOnClick="True" Click="Pin_Click"/>
+                    <MenuItem x:Name="StartupMenu" Header="开机自启动" Icon="{StaticResource PocketSunrise}" IsCheckable="True"
+                              ToolTipService.ShowOnDisabled="True" StaysOpenOnClick="True" Click="Startup_Click"/>
+                    <MenuItem x:Name="ResetMenu" Header="清零" Icon="{StaticResource PocketEraser}" Tag="Side" StaysOpenOnClick="True" Click="PanelMenu_Click"/>
+                    <Separator Style="{StaticResource PocketRule}"/>
+                    <MenuItem x:Name="HideMenu" Header="最小化到托盘" Icon="{StaticResource PocketTray}" Click="Hide_Click"/>
+                    <MenuItem Header="退出" Icon="{StaticResource PocketExit}" Click="Exit_Click"/>
+                </ContextMenu>
+            </Grid.ContextMenu>
+            <Grid x:Name="Character" Width="192" Height="228" RenderTransformOrigin=".5,1" QueryCursor="Character_QueryCursor"
+                  MouseLeftButtonDown="Pet_Down" MouseMove="Pet_Move" MouseLeftButtonUp="Pet_Up" LostMouseCapture="Pet_LostCapture">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="Breath"/>
+                        <ScaleTransform x:Name="Spring"/>
+                        <RotateTransform x:Name="Tilt"/>
+                        <TranslateTransform x:Name="Lift"/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <pet:PetFigure x:Name="Sprite" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <Viewbox x:Name="BlinkOverlay" Stretch="Uniform" IsHitTestVisible="False" Visibility="Collapsed">
+                    <Image x:Name="Eyelids" Width="625" Height="918" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.OpacityMask>
+                            <DrawingBrush ViewboxUnits="Absolute" Viewbox="0,0,625,918" Stretch="Fill">
+                                <DrawingBrush.Drawing>
+                                    <DrawingGroup>
+                                        <GeometryDrawing Geometry="M 142,328 A 81,69 0 1 1 304,328 A 81,69 0 1 1 142,328">
+                                            <GeometryDrawing.Brush>
+                                                <RadialGradientBrush x:Name="EyeMask">
+                                                    <GradientStop Offset=".78" Color="Black"/><GradientStop Offset="1" Color="Transparent"/>
+                                                </RadialGradientBrush>
+                                            </GeometryDrawing.Brush>
+                                        </GeometryDrawing>
+                                        <GeometryDrawing Geometry="M 319,332 A 81,69 0 1 1 481,332 A 81,69 0 1 1 319,332">
+                                            <GeometryDrawing.Brush>
+                                                <RadialGradientBrush>
+                                                    <GradientStop Offset=".78" Color="Black"/><GradientStop Offset="1" Color="Transparent"/>
+                                                </RadialGradientBrush>
+                                            </GeometryDrawing.Brush>
+                                        </GeometryDrawing>
+                                    </DrawingGroup>
+                                </DrawingBrush.Drawing>
+                            </DrawingBrush>
+                        </Image.OpacityMask>
+                    </Image>
+                </Viewbox>
+            </Grid>
+            <pet:PatMeter x:Name="ChargeArc" Width="280" Height="312" Margin="0,-48,0,0"
+                          IsHitTestVisible="False" Visibility="Collapsed"/>
+            <Canvas x:Name="Sparkles" IsHitTestVisible="False"/>
+            <Grid x:Name="Caption" VerticalAlignment="Top" Margin="0,11,0,0" Visibility="Collapsed">
+                <Border Width="153" Height="40" VerticalAlignment="Bottom" Margin="0,0,0,-32" Background="#01000000"/>
+                <Border Style="{StaticResource Paper}" MaxWidth="322">
+                    <Border Style="{StaticResource Edge}">
+                        <Grid>
+                            <Button x:Name="Balance" Click="Pay_Click" Padding="13,0" Height="42" AutomationProperties.Name="打开计薪面板">
+                                <StackPanel Orientation="Horizontal">
+                                    <Control Template="{StaticResource Coin}" Width="24" Margin="0,0,6,0"/>
+                                    <TextBlock Text="今日" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Viewbox MaxWidth="127" Height="30" StretchDirection="DownOnly" Margin="6,0,12,0">
+                                        <TextBlock x:Name="Amount" Foreground="{StaticResource Accent}" Style="{StaticResource Number}" FontSize="19"/>
+                                    </Viewbox>
+                                    <Rectangle Width="1" Height="14" Fill="{StaticResource Line}"/>
+                                    <Ellipse x:Name="StatusDot" Width="7" Height="7" Margin="11,0,5,0"/>
+                                    <TextBlock x:Name="Status" Style="{StaticResource Hint}"/>
+                                    <Path Data="M1,1L5,5L1,9" Stroke="#9D664A" StrokeThickness="1.8" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="9,0,1,0"/>
+                                </StackPanel>
+                            </Button>
+                            <StackPanel x:Name="Chat" Orientation="Horizontal" Visibility="Collapsed" Margin="14,7">
+                                <ContentControl x:Name="Gift" Width="41" Height="41" Margin="0,0,9,0" Visibility="Collapsed" Effect="{StaticResource CutoutShadow}"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="RewardName" Visibility="Collapsed" Foreground="{StaticResource Accent}" FontWeight="Bold" FontSize="12"/>
+                                    <TextBlock x:Name="Words" FontSize="14" VerticalAlignment="Center" MaxWidth="231" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                    <Button x:Name="BondReply" Visibility="Collapsed" Height="28" Width="32" Padding="0" Margin="7,0,0,0"
+                                            ToolTip="回应她" AutomationProperties.Name="回应她" Click="BondReply_Click" Background="#FFE1C5">
+                                        <Path Data="M9,16 C-11,2 3,-4 9,4 C15,-4 29,2 9,16Z" Fill="#F37964" Stroke="#AE4128" StrokeThickness="1.2"/>
+                                    </Button>
+                            </StackPanel>
+                                <Button x:Name="BondNotice" Click="BondLink_Click" Visibility="Collapsed" Height="36" Padding="13,0"
+                                        Foreground="{StaticResource Accent}" FontWeight="SemiBold" ToolTip="打开心意手帐"/>
+                        </Grid>
+                    </Border>
+                </Border>
+            </Grid>
+            <Grid x:Name="Dock" VerticalAlignment="Bottom" Margin="0,0,0,12" Visibility="Collapsed">
+                <Border Width="174" Height="32" Margin="0,-26,0,0" VerticalAlignment="Top" Background="#01000000"/>
+                <Border Style="{StaticResource Paper}" CornerRadius="29">
+                    <Border Style="{StaticResource Edge}" CornerRadius="25" Padding="5">
+                        <StackPanel x:Name="Actions" Orientation="Horizontal">
+                            <Button Click="Closet_Click" Width="69" Padding="0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Control Template="{StaticResource Hanger}" Width="22" Margin="0,0,5,0"/>
+                                    <TextBlock Text="衣橱" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="WorkButton" Click="Work_Click" Style="{StaticResource Primary}" Width="106" Margin="2,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path x:Name="WorkGlyph" Fill="#FFFBF1" Stroke="#FFFBF1" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="WorkLabel" Margin="7,0,0,1" Text="开始上班"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Click="Journal_Click" Width="69" Padding="0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Control Template="{StaticResource Book}" Width="21" Margin="0,0,5,0"/>
+                                    <TextBlock Text="手帐" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Rectangle Width="1" Height="17" Fill="{StaticResource Line}" Margin="1,0,2,0"/>
+                            <Button x:Name="DockSettings" Click="Settings_Click" Width="35" Padding="0" ToolTip="计薪设置" AutomationProperties.Name="计薪设置">
+                                <Control Template="{StaticResource Cog}" Width="20"/>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
